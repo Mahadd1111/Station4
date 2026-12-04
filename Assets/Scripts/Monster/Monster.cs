@@ -1,13 +1,20 @@
 using UnityEngine;
+using UnityEngine.AI;
 
+[RequireComponent(typeof(NavMeshAgent))]
 public class Monster : MonoBehaviour
 {
     [SerializeField] private PlayerSignal signal;
-    [SerializeField] private float moveSpeed = 1.5f;
-    [SerializeField] private float arriveDistance = 0.5f;
+    [SerializeField] private float arriveDistance = 1f;
 
+    private NavMeshAgent agent;
     private Vector3 lastKnownPosition;
     private bool hasTarget;
+
+    private void Awake()
+    {
+        agent = GetComponent<NavMeshAgent>();
+    }
 
     private void Update()
     {
@@ -19,15 +26,19 @@ public class Monster : MonoBehaviour
 
         if (!hasTarget)
         {
+            if (agent.hasPath)
+            {
+                agent.ResetPath();
+            }
             return;
         }
 
-        Vector3 target = new(lastKnownPosition.x, transform.position.y, lastKnownPosition.z);
-        transform.position = Vector3.MoveTowards(transform.position, target, moveSpeed * Time.deltaTime);
-        
-        if (Vector3.Distance(transform.position, target) <= arriveDistance)
+        agent.SetDestination(lastKnownPosition);
+
+        if (!agent.pathPending && agent.remainingDistance <= arriveDistance)
         {
             hasTarget = false;
+            agent.ResetPath();
         }
     }
 
