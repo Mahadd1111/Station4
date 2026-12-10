@@ -5,7 +5,9 @@ using UnityEngine.AI;
 public class Monster : MonoBehaviour
 {
     [SerializeField] private PlayerSignal signal;
+    [SerializeField] private PlayerDeath playerDeath;
     [SerializeField] private float arriveDistance = 1f;
+    [SerializeField] private float catchDistance = 1.2f;
 
     private NavMeshAgent agent;
     private Vector3 lastKnownPosition;
@@ -18,6 +20,18 @@ public class Monster : MonoBehaviour
 
     private void Update()
     {
+        if (playerDeath.IsDead)
+        {
+            agent.isStopped = true;
+            return;
+        }
+
+        if (Vector3.Distance(transform.position, signal.Position) <= catchDistance)
+        {
+            playerDeath.Kill();
+            return;
+        }
+
         if (signal.IsEmitting)
         {
             lastKnownPosition = signal.Position;
@@ -44,6 +58,10 @@ public class Monster : MonoBehaviour
 
     private void OnDrawGizmos()
     {
+
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireSphere(transform.position, catchDistance);
+        
         if (!hasTarget)
         {
             return;
