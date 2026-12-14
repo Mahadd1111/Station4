@@ -4,14 +4,40 @@ using UnityEngine.AI;
 [RequireComponent(typeof(NavMeshAgent))]
 public class Monster : MonoBehaviour
 {
+
+    [Header("References")]
     [SerializeField] private PlayerSignal signal;
     [SerializeField] private PlayerDeath playerDeath;
+
+    [Header("Movement")]
+    [SerializeField] private float huntSpeed = 1.8f;
+    [SerializeField] private float wanderSpeed = 0.8f;
     [SerializeField] private float arriveDistance = 1f;
     [SerializeField] private float catchDistance = 1.2f;
+
+    [Header("Torch detection")]
+    [SerializeField] private float torchRange = 28f;
+    [SerializeField] private float torchIntervalNear = 0.25f;
+    [SerializeField] private float torchIntervalFar = 4f;
+    [SerializeField] private float torchNoiseNear = 0.5f;
+    [SerializeField] private float torchNoiseFar = 6f;
+    [SerializeField] private LayerMask sightBlockers = ~0;
+    [SerializeField] private float eyeHeight = 1.5f;
+
+    [Header("Radio detection")]
+    [SerializeField] private float radioNoise = 0.5f;
+
+    [Header("Wander")]
+    [SerializeField] private float wanderRadius = 20f;
+    [SerializeField] private float wanderPauseMin = 2f;
+    [SerializeField] private float wanderPauseMax = 7f;
 
     private NavMeshAgent agent;
     private Vector3 lastKnownPosition;
     private bool hasTarget;
+    private float nextTorchCheck;
+    private bool isWandering;
+    private float pauseUntil;
 
     private void Awake()
     {
@@ -32,28 +58,129 @@ public class Monster : MonoBehaviour
             return;
         }
 
-        if (signal.IsEmitting)
+        if (TryGetFix(out Vector3 fix))
         {
-            lastKnownPosition = signal.Position;
+            lastKnownPosition = fix;
             hasTarget = true;
+            isWandering = false;
         }
 
-        if (!hasTarget)
+        if (hasTarget)
         {
-            if (agent.hasPath)
-            {
-                agent.ResetPath();
-            }
-            return;
+            Hunt();
         }
+        else
+        {
+            Wander();
+        }
+    }
 
+    private void Hunt()
+    {
+        agent.speed = huntSpeed;
         agent.SetDestination(lastKnownPosition);
 
         if (!agent.pathPending && agent.remainingDistance <= arriveDistance)
         {
             hasTarget = false;
             agent.ResetPath();
+            pauseUntil = Time.time + Random.Range(wanderPauseMin, wanderPauseMax);
         }
+    }
+
+    private void Wander()
+    {
+        agent.speed = wanderSpeed;
+
+        if (agent.pathPending)
+        {
+            return;
+        }
+
+        if (isWandering)
+        {
+            if (agent.remainingDistance <= agent.stoppingDistance + 0.2f)
+            {
+                isWandering = false;
+                agent.ResetPath();
+                pauseUntil = Time.time + Random.Range(wanderPauseMin, wanderPauseMax);
+            }
+            return;
+        }
+
+        if (Time.time < pauseUntil)
+        {
+            return;
+        }
+
+        for (int i = 0; i < 10; i++)
+        {
+            Vector2 offset = Random.insideUnitCircle * wanderRadius;
+            Vector3 candidate = transform.position + new Vector3(offset.x, 0f, offset.y);
+
+            if (NavMesh.SamplePosition(candidate, out NavMeshHit navHit, 3f, NavMesh.AllAreas))
+            {
+                agent.SetDestination(navHit.position);
+                isWandering = true;
+                return;
+            }
+        }
+    }
+
+    private bool TryGetFix(out Vector3 position)
+    {
+        position = Vector3.zero;
+
+        switch (signal.Current)
+        {
+            case EmissionType.Radio:
+                position = AddNoise(signal.Position, radioNoise);
+                return true;
+            
+            case EmissionType.Torch:
+                if (Time.time < nextTorchCheck)
+                {
+                    return false;
+                }
+
+                float distance = Vector3.Distance(transform.position, signal.Position);
+                float t = Mathf.Clamp01(distance / torchRange);
+
+                nextTorchCheck = Time.time + Mathf.Lerp(torchIntervalNear, torchIntervalFar, t);
+
+                if (distance > torchRange || !CanSeePlayer())
+                {
+                    return false;
+                }
+
+                position = AddNoise(signal.Position, Mathf.Lerp(torchNoiseNear, torchNoiseFar, t));
+                return true;
+
+            default:
+                return false;
+
+        }
+    }
+
+    private bool CanSeePlayer()
+    {
+        Vector3 eye = transform.position + Vector3.up * eyeHeight;
+        Vector3 target = signal.Position + Vector3.up * eyeHeight;
+        Vector3 delta = target - eye;
+
+        return !Physics.Raycast(eye, delta.normalized, delta.magnitude, sightBlockers, QueryTriggerInteraction.Ignore);
+    }
+
+    private Vector3 AddNoise(Vector3 source, float radius)
+    {
+        Vector2 offset = Random.insideUnitCircle * radius;
+        return new Vector3(source.x + offset.x, source.y, source.z + offset.y);
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        Gizmos.color = Color.cyan;
+        Gizmos.DrawWireSphere(transform.position, torchRange);
     }
 
     private void OnDrawGizmos()
@@ -71,4 +198,6 @@ public class Monster : MonoBehaviour
         Gizmos.DrawLine(transform.position, lastKnownPosition);
         Gizmos.DrawWireSphere(lastKnownPosition, 0.5f);
     }
+
+    
 }

@@ -7194,6 +7194,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0aa002d62403c4d4eb6ce9818dffb7ee, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerSignal
+  torch: {fileID: 1624365201}
   radio: {fileID: 1624365199}
 --- !u!114 &1624365203
 MonoBehaviour:
@@ -7911,6 +7912,14 @@ MonoBehaviour:
   playerDeath: {fileID: 1624365203}
   arriveDistance: 0.5
   catchDistance: 1.2
+  torchRange: 28
+  torchNoise: 4
+  torchRefreshInterval: 3.5
+  sightBlockers:
+    serializedVersion: 2
+    m_Bits: 55
+  eyeHeight: 1.5
+  radioNoise: 0.5
 --- !u!195 &1792770582
 NavMeshAgent:
   m_ObjectHideFlags: 0
