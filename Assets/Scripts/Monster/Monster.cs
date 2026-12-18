@@ -32,6 +32,11 @@ public class Monster : MonoBehaviour
     [SerializeField] private float wanderPauseMin = 2f;
     [SerializeField] private float wanderPauseMax = 7f;
 
+    [Header("Proximity detection")]
+    [SerializeField] private float breathRange = 3f;
+    [SerializeField] private float footstepRange = 8f;
+    [SerializeField] private float proximityNoise = 1f;
+
     private NavMeshAgent agent;
     private Vector3 lastKnownPosition;
     private bool hasTarget;
@@ -130,6 +135,13 @@ public class Monster : MonoBehaviour
     private bool TryGetFix(out Vector3 position)
     {
         position = Vector3.zero;
+        float distance = Vector3.Distance(transform.position, signal.Position);
+
+        if (distance <= breathRange || (distance <= footstepRange && signal.IsMoving))
+        {
+            position = AddNoise(signal.Position, proximityNoise);
+            return true;
+        }
 
         switch (signal.Current)
         {
@@ -143,9 +155,7 @@ public class Monster : MonoBehaviour
                     return false;
                 }
 
-                float distance = Vector3.Distance(transform.position, signal.Position);
                 float t = Mathf.Clamp01(distance / torchRange);
-
                 nextTorchCheck = Time.time + Mathf.Lerp(torchIntervalNear, torchIntervalFar, t);
 
                 if (distance > torchRange || !CanSeePlayer())
@@ -181,11 +191,16 @@ public class Monster : MonoBehaviour
     {
         Gizmos.color = Color.cyan;
         Gizmos.DrawWireSphere(transform.position, torchRange);
+
+        Gizmos.color = new Color(1f, 0.6f, 0f);
+        Gizmos.DrawWireSphere(transform.position, footstepRange);
+
+        Gizmos.color = Color.red;
+        Gizmos.DrawWireSphere(transform.position, breathRange);
     }
 
     private void OnDrawGizmos()
     {
-
         Gizmos.color = Color.yellow;
         Gizmos.DrawWireSphere(transform.position, catchDistance);
         

@@ -3528,6 +3528,11 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 8997996947095583982, guid: c5efc39a8aaf6e64ea40e9ad573e9b47, type: 3}
   m_PrefabInstance: {fileID: 1624365195}
   m_PrefabAsset: {fileID: 0}
+--- !u!143 &923962036 stripped
+CharacterController:
+  m_CorrespondingSourceObject: {fileID: 8616685848737228382, guid: c5efc39a8aaf6e64ea40e9ad573e9b47, type: 3}
+  m_PrefabInstance: {fileID: 1624365195}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &971047741
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -7196,6 +7201,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerSignal
   torch: {fileID: 1624365201}
   radio: {fileID: 1624365199}
+  controller: {fileID: 923962036}
+  movingThreshold: 0.15
 --- !u!114 &1624365203
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7910,16 +7917,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Monster
   signal: {fileID: 1624365202}
   playerDeath: {fileID: 1624365203}
+  huntSpeed: 1.8
+  wanderSpeed: 1.2
   arriveDistance: 0.5
   catchDistance: 1.2
   torchRange: 28
-  torchNoise: 4
-  torchRefreshInterval: 3.5
+  torchIntervalNear: 0.25
+  torchIntervalFar: 4
+  torchNoiseNear: 0.5
+  torchNoiseFar: 6
   sightBlockers:
     serializedVersion: 2
     m_Bits: 55
   eyeHeight: 1.5
   radioNoise: 0.5
+  wanderRadius: 20
+  wanderPauseMin: 2
+  wanderPauseMax: 7
 --- !u!195 &1792770582
 NavMeshAgent:
   m_ObjectHideFlags: 0
